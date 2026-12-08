@@ -346,3 +346,4 @@ def get_quote(symbol: str = "^NSEI"):
         "today_o": round(float(curr["Open"]), 2),
         "ltp": round(float(curr["Close"]), 2),
     }
+ 
