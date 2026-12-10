@@ -62,11 +62,18 @@ HTML_APP = """<!DOCTYPE html>
  th, td { padding: 8px 6px; text-align: right; border-bottom: 1px solid #1e293b; }
  th:first-child, td:first-child { text-align: left; color: var(--muted); }
  .nav { position: fixed; bottom: 0; left: 0; right: 0; background: #0f172a; border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 0; z-index: 50; }
- .nav button { background: none; border: none; color: var(--muted); font-size: 12px; font-weight: 700; padding: 6px 12px; cursor: pointer; }
+ .nav button { background: none; border: none; color: var(--muted); font-size: 11px; font-weight: 700; padding: 6px 6px; cursor: pointer; }
  .nav button.active { color: var(--gold); border-bottom: 2px solid var(--gold); }
  .tab { display: none; }
  .tab.active { display: block; }
  .note { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+ .st-box { background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+ .st-title { font-size: 12px; font-weight: 800; color: #38bdf8; margin-bottom: 6px; }
+ .st-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; font-size: 12px; }
+ .st-pill { background: var(--card); border: 1px solid var(--border); padding: 6px 8px; border-radius: 6px; }
+ .st-pill span { display: block; font-size: 10px; color: var(--muted); }
+ .st-eng { background: var(--card); border-left: 3px solid var(--gold); padding: 8px; border-radius: 6px; margin-bottom: 6px; font-size: 12px; line-height: 1.45; }
+ .st-hl { display: flex; justify-content: space-between; font-weight: 800; margin-top: 4px; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -140,11 +147,21 @@ HTML_APP = """<!DOCTYPE html>
  <button class="btn btn-gold" style="width:100%;margin-top:8px;" onclick="saveEOD()">આજનો OHLC માસ્ટર ડેટામાં સેવ કરો</button>
  </div>
  </div>
+ <div id="tab4" class="tab">
+ <div class="card-box">
+ <div class="card-header">
+ <span>🌀 સ્પ્રિંગ થિયરી (SPRING THEORY)</span>
+ <span id="springDirBadge">RC / FC</span>
+ </div>
+ <div id="springOutput"></div>
+ </div>
+ </div>
 </div>
 <div class="nav">
  <button class="active" onclick="switchTab('tab1', this)">📋 6-LINE CARD</button>
  <button onclick="switchTab('tab2', this)">📐 RAJ & GANN</button>
  <button onclick="switchTab('tab3', this)">⚙️ EOD SAVE</button>
+ <button onclick="switchTab('tab4', this)">🌀 સ્પ્રિંગ થિયરી</button>
 </div>
 <script>
 const DEFAULT_SCRIPTS = {
@@ -276,6 +293,133 @@ function calculateAll(saveInput) {
  <div class="line-row"><b>૪. 11:30-11:45 REV SELL:</b> <span class="num">${(estH - step*0.4).toFixed(0)}</span> થી <span class="num">${(estH + step*0.4).toFixed(0)}</span> અટકે | T: <span class="num">${tO.toFixed(0)}</span> | SL: <span class="num">${(estH + step*1.2).toFixed(0)}</span></div>
  <div class="line-row ${!isGreen ? 'highlight-sell' : ''}"><b>૫. 1:15-1:30 SELL (FC):</b> <span class="t-red">${sellTrig.toFixed(0)}</span> તૂટે | T: <span class="num">${fc382.toFixed(0)}</span> / <span class="num">${fc618.toFixed(0)}</span> | SL: <span class="num">${sellSL.toFixed(0)}</span></div>
  <div class="line-row"><b>૬. 2:25-2:40 EXIT:</b> <span class="num">${(estC - step*0.6).toFixed(0)}</span> થી <span class="num">${(estC + step*0.6).toFixed(0)}</span> નફો બુક કરવો</div>`;
+
+ renderSpringTheory(pO, pH, pL, pC, tO, prevR, clv, gap, effR);
+}
+
+function renderSpringTheory(pO, pH, pL, pC, O, prevR, clv, gap, effR) {
+ const c72 = (pC > 15000 && pC < 35000) ? 7.2 : Number((7.2 * (pC / 25800)).toFixed(2));
+ const c216 = Number((c72 * 3).toFixed(2));
+ const lakshman = (pC > 15000 && pC < 35000) ? 285 : Number((pC * 0.011).toFixed(2));
+ const springLimit = (pC > 15000 && pC < 35000) ? 235 : Number((pC * 0.0091).toFixed(2));
+ const gapLimit = (pC > 15000 && pC < 35000) ? 80 : Number((pC * 0.0031).toFixed(2));
+
+ // પગલું ૧: ૪ પાયાના માપ
+ const prevMid = (pH + pL) / 2;
+ const body = Math.abs(pC - pO);
+
+ // પગલું ૨: દિશા (RC / FC)
+ const isRC = (O >= pC) || (O > prevMid);
+ const dirBadge = document.getElementById('springDirBadge');
+ dirBadge.textContent = isRC ? 'RC (Rising - તેજી)' : 'FC (Falling - મંદી)';
+ dirBadge.className = isRC ? 't-green' : 't-red';
+
+ // પગલું ૩ (A): મુખ્ય અખંડ એન્જિન (F-08 + 7.2)
+ const stStep = 0.50 * (body + Math.abs(O - pO));
+ const f08H = isRC ? O + (stStep * 0.500 + c72) : O + (stStep * 0.146 + c72);
+ const f08L = isRC ? O - (stStep * 0.146 + c72) : O - (stStep * 0.500 + c72);
+
+ // પગલું ૩ (B): B9-01 એન્જિન (Gann-CLV + Fib + 7.2)
+ let upCoef = 0.130 - 0.060 * clv;
+ let dnCoef = 0.070 + 0.060 * clv;
+ let gNote = "સામાન્ય રેન્જ (Prev_L થી Prev_H વચ્ચે Open)";
+ if (O > pH) {
+  upCoef = 0.075; dnCoef = 0.145;
+  gNote = "O > Prev_H ખાસ નિયમ (ઉપર 0.075, નીચે 0.145)";
+ } else if (O < pL) {
+  upCoef = 0.145; dnCoef = 0.075;
+  gNote = "O < Prev_L ખાસ નિયમ (ઉપર 0.145, નીચે 0.075)";
+ }
+ const sqO = Math.sqrt(O);
+ const gUp = Math.pow(sqO + upCoef, 2) + c72;
+ const gDn = Math.pow(sqO - dnCoef, 2) - c72;
+
+ const fibH = (O >= pC) ? (O + 0.236 * prevR + c72) : (O + 0.146 * prevR + c72);
+ const fibL = (O >= pC) ? (O - 0.146 * prevR - c72) : (O - 0.236 * prevR - c72);
+ const b9H = (gUp + fibH) / 2;
+ const b9L = (gDn + fibL) / 2;
+
+ // પગલું ૩ (C): સ્પ્રિંગ ૩-મોડ વિસ્તરણ
+ let modeTitle = "", modeRule = "", m3H = 0, m3L = 0;
+ if (Math.abs(gap) >= gapLimit) {
+  if (gap > 0) {
+   modeTitle = `મોડ-૨: મોટો ગેપ-અપ (+${gap.toFixed(1)} pts)`;
+   modeRule = `H = O + 1.00×R + ${c216} | L = O - (0.118×R + ${c72})`;
+   m3H = O + (1.00 * prevR + c216);
+   m3L = O - (0.118 * prevR + c72);
+  } else {
+   modeTitle = `મોડ-૨: મોટો ગેપ-ડાઉન (${gap.toFixed(1)} pts)`;
+   modeRule = `H = O + 0.118×R + ${c72} | L = O - (1.00×R + ${c216})`;
+   m3H = O + (0.118 * prevR + c72);
+   m3L = O - (1.00 * prevR + c216);
+  }
+ } else if (prevR >= lakshman) {
+  modeTitle = `મોડ-૩: મોટી રેન્જ (Prev_R = ${prevR.toFixed(2)} ≥ ${lakshman})`;
+  if (isRC) {
+   modeRule = `RC: H = O + 0.382×R | L = O - (0.118×R + ${c72})`;
+   m3H = O + 0.382 * prevR;
+   m3L = O - (0.118 * prevR + c72);
+  } else {
+   modeRule = `FC: H = O + 0.118×R + ${c72} | L = O - 0.382×R`;
+   m3H = O + (0.118 * prevR + c72);
+   m3L = O - 0.382 * prevR;
+  }
+ } else if (prevR <= springLimit) {
+  modeTitle = `મોડ-૧: દબાયેલી સ્પ્રિંગ (Prev_R = ${prevR.toFixed(2)} ≤ ${springLimit})`;
+  if (isRC) {
+   modeRule = `ઉપર ખુલે (RC): H = O + 1.272×R | L = O - 0.0625×R`;
+   m3H = O + 1.272 * prevR;
+   m3L = O - 0.0625 * prevR;
+  } else {
+   modeRule = `નીચે ખુલે (FC): H = O + 0.0625×R | L = O - 1.272×R`;
+   m3H = O + 0.0625 * prevR;
+   m3L = O - 1.272 * prevR;
+  }
+ } else {
+  modeTitle = `સંતુલિત સ્પ્રિંગ (Prev_R = ${prevR.toFixed(2)} | 38.2% ઝોન)`;
+  modeRule = `H = O + 0.382×R | L = O - 0.382×R`;
+  m3H = O + 0.382 * prevR;
+  m3L = O - 0.382 * prevR;
+ }
+
+ // પગલું ૪: Close (C)
+ const midCloseB9 = (b9H + b9L) / 2;
+ const midCloseM3 = (m3H + m3L) / 2;
+ const dirClose = isRC ? (O + 0.12 * effR) : (O - 0.12 * effR);
+
+ document.getElementById('springOutput').innerHTML = `
+  <div class="st-box">
+   <div class="st-title">પગલું ૧: ગઈકાલના ૪ પાયાના માપ</div>
+   <div class="st-grid">
+    <div class="st-pill"><span>૧. રેન્જ (Prev_R)</span><b>${prevR.toFixed(2)} pts</b></div>
+    <div class="st-pill"><span>૨. મધ્યબિંદુ (Prev_Mid)</span><b>${prevMid.toFixed(2)}</b></div>
+    <div class="st-pill"><span>૩. કેન્ડલ બોડી (Body)</span><b>${body.toFixed(2)} pts</b></div>
+    <div class="st-pill"><span>૪. બંધ સ્થિતિ (CLV)</span><b>${clv.toFixed(2)} (${(clv*100).toFixed(1)}%)</b></div>
+   </div>
+  </div>
+  <div class="st-box">
+   <div class="st-title">પગલું ૩: High (H) અને Low (L) — ૩ એન્જિન</div>
+   <div class="st-eng">
+    <b>(A) F-08 + ${c72} એન્જિન</b> (Step: ${stStep.toFixed(2)} pts)
+    <div class="st-hl"><span class="t-green">H: ${f08H.toFixed(2)}</span><span class="t-red">L: ${f08L.toFixed(2)}</span></div>
+   </div>
+   <div class="st-eng">
+    <b>(B) B9-01 (Gann-CLV + Fib + ${c72})</b><br><span style="font-size:10.5px;color:var(--muted);">${gNote}</span>
+    <div class="st-hl"><span class="t-green">H: ${b9H.toFixed(2)}</span><span class="t-red">L: ${b9L.toFixed(2)}</span></div>
+   </div>
+   <div class="st-eng" style="margin-bottom:0;">
+    <b>(C) ${modeTitle}</b><br><span style="font-size:10.5px;color:var(--muted);">${modeRule}</span>
+    <div class="st-hl"><span class="t-green">H: ${m3H.toFixed(2)}</span><span class="t-red">L: ${m3L.toFixed(2)}</span></div>
+   </div>
+  </div>
+  <div class="st-box" style="margin-bottom:0;">
+   <div class="st-title">પગલું ૪: બપોરે ૩:૩૦ વાગ્યાનો અંદાજિત Close (C)</div>
+   <div class="st-grid">
+    <div class="st-pill"><span>૧. સંતુલન મધ્યબિંદુ (H+L)÷2</span><b class="num">${midCloseB9.toFixed(2)}</b><span style="font-size:9.5px;">મોડ-૩ Mid: ${midCloseM3.toFixed(2)}</span></div>
+    <div class="st-pill"><span>૨. દિશા આધારિત Close (effR)</span><b class="num">${dirClose.toFixed(2)}</b><span style="font-size:9.5px;">effR: ${effR.toFixed(1)} pts</span></div>
+   </div>
+  </div>
+ `;
 }
 
 function saveEOD() {
@@ -305,10 +449,12 @@ async function fetchLiveAuto(manual = false) {
  if (data.prev_c) {
  s.o = data.prev_o; s.h = data.prev_h; s.l = data.prev_l; s.c = data.prev_c;
  s.todayO = data.today_o || data.ltp;
+ if (data.msf) s.msf = data.msf;
+ if (data.prev_msf) s.prevMsf = data.prev_msf;
  localStorage.setItem('raj_theory_db', JSON.stringify(db));
  loadScript();
  document.getElementById('ltpDisplay').textContent = Number(data.ltp).toFixed(2);
- document.getElementById('connStatus').textContent = "LIVE OK";
+ document.getElementById('connStatus').textContent = data.days ? `LIVE OK (${data.days}D)` : "LIVE OK";
  }
  } catch (e) {
  document.getElementById('connStatus').textContent = "WAKING...";
@@ -333,11 +479,26 @@ def home():
 @app.get("/quote")
 def get_quote(symbol: str = "^NSEI"):
     ticker = yf.Ticker(symbol)
-    hist = ticker.history(period="5d")
+    # 60-65 દિવસનો ડેટા આપોઆપ ખેંચીને MSF ગણવા માટે
+    hist = ticker.history(period="65d")
     if len(hist) < 2:
         return {"error": "No data"}
+    
     prev = hist.iloc[-2]
     curr = hist.iloc[-1]
+    
+    # છેલ્લા 60 ટ્રેડિંગ દિવસનું સાચું MSF (GD, BD, Close Pivot)
+    win60 = hist.iloc[:-1].tail(60)
+    gd60 = float(win60["High"].max())
+    bd60 = float(win60["Low"].min())
+    msf_val = (gd60 + bd60 + float(prev["Close"])) / 3.0
+    
+    win60_prev = hist.iloc[:-2].tail(60)
+    if len(win60_prev) > 0:
+        prev_msf_val = (float(win60_prev["High"].max()) + float(win60_prev["Low"].min()) + float(hist.iloc[-3]["Close"])) / 3.0
+    else:
+        prev_msf_val = msf_val
+
     return {
         "prev_o": round(float(prev["Open"]), 2),
         "prev_h": round(float(prev["High"]), 2),
@@ -345,5 +506,7 @@ def get_quote(symbol: str = "^NSEI"):
         "prev_c": round(float(prev["Close"]), 2),
         "today_o": round(float(curr["Open"]), 2),
         "ltp": round(float(curr["Close"]), 2),
+        "msf": round(msf_val, 2),
+        "prev_msf": round(prev_msf_val, 2),
+        "days": len(win60)
     }
- 
