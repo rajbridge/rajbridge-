@@ -74,6 +74,10 @@ HTML_APP = """<!DOCTYPE html>
  .st-pill span { display: block; font-size: 10px; color: var(--muted); }
  .st-eng { background: var(--card); border-left: 3px solid var(--gold); padding: 8px; border-radius: 6px; margin-bottom: 6px; font-size: 12px; line-height: 1.45; }
  .st-hl { display: flex; justify-content: space-between; font-weight: 800; margin-top: 4px; font-size: 13px; }
+ .st-subtable { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11.5px; background: #0b1120; border-radius: 6px; overflow: hidden; }
+ .st-subtable th { background: #1e293b; color: #cbd5e1; padding: 5px 6px; font-size: 10.5px; }
+ .st-subtable td { padding: 5px 6px; border-bottom: 1px solid #1e293b; }
+ .st-subtable tr:last-child td { border-bottom: none; }
 </style>
 </head>
 <body>
@@ -299,6 +303,7 @@ function calculateAll(saveInput) {
 
 function renderSpringTheory(pO, pH, pL, pC, O, prevR, clv, gap, effR) {
  const c72 = (pC > 15000 && pC < 35000) ? 7.2 : Number((7.2 * (pC / 25800)).toFixed(2));
+ const c144 = Number((c72 * 2).toFixed(2));
  const c216 = Number((c72 * 3).toFixed(2));
  const lakshman = (pC > 15000 && pC < 35000) ? 285 : Number((pC * 0.011).toFixed(2));
  const springLimit = (pC > 15000 && pC < 35000) ? 235 : Number((pC * 0.0091).toFixed(2));
@@ -339,7 +344,7 @@ function renderSpringTheory(pO, pH, pL, pC, O, prevR, clv, gap, effR) {
  const b9H = (gUp + fibH) / 2;
  const b9L = (gDn + fibL) / 2;
 
- // પગલું ૩ (C): સ્પ્રિંગ ૩-મોડ વિસ્તરણ
+ // પગલું ૩ (C): સ્પ્રિંગ ૩-મોડ વિસ્તરણ + ચારેય ફિક્સ સ્પ્રિંગ લેવલ
  let modeTitle = "", modeRule = "", m3H = 0, m3L = 0;
  if (Math.abs(gap) >= gapLimit) {
   if (gap > 0) {
@@ -382,6 +387,16 @@ function renderSpringTheory(pO, pH, pL, pC, O, prevR, clv, gap, effR) {
   m3L = O - 0.382 * prevR;
  }
 
+ // હંમેશા દેખાતા ૪ ફિક્સ સ્પ્રિંગ લેવલ
+ const sp118H = O + (0.118 * prevR + c72);
+ const sp118L = O - (0.118 * prevR + c72);
+ const sp236H = O + (0.236 * prevR);
+ const sp236L = O - (0.236 * prevR);
+ const sp382H = O + (0.382 * prevR);
+ const sp382L = O - (0.382 * prevR);
+ const sp500H = O + (0.500 * prevR + c144);
+ const sp500L = O - (0.500 * prevR + c144);
+
  // પગલું ૪: Close (C)
  const midCloseB9 = (b9H + b9L) / 2;
  const midCloseM3 = (m3H + m3L) / 2;
@@ -410,6 +425,15 @@ function renderSpringTheory(pO, pH, pL, pC, O, prevR, clv, gap, effR) {
    <div class="st-eng" style="margin-bottom:0;">
     <b>(C) ${modeTitle}</b><br><span style="font-size:10.5px;color:var(--muted);">${modeRule}</span>
     <div class="st-hl"><span class="t-green">H: ${m3H.toFixed(2)}</span><span class="t-red">L: ${m3L.toFixed(2)}</span></div>
+    <table class="st-subtable">
+     <thead><tr><th>સ્પ્રિંગ લેવલ</th><th>High (+)</th><th>Low (-)</th></tr></thead>
+     <tbody>
+      <tr><td>૧. 11.8% + ${c72} લોક</td><td class="t-green">${sp118H.toFixed(2)}</td><td class="t-red">${sp118L.toFixed(2)}</td></tr>
+      <tr><td>૨. 23.6% પડાવ</td><td class="t-green">${sp236H.toFixed(2)}</td><td class="t-red">${sp236L.toFixed(2)}</td></tr>
+      <tr><td>૩. 38.2% વિસ્તરણ</td><td class="t-green">${sp382H.toFixed(2)}</td><td class="t-red">${sp382L.toFixed(2)}</td></tr>
+      <tr style="background:rgba(245,158,11,0.12);"><td><b>૪. 50% + ${c144} ઝટકો</b></td><td class="t-green"><b>${sp500H.toFixed(2)}</b></td><td class="t-red"><b>${sp500L.toFixed(2)}</b></td></tr>
+     </tbody>
+    </table>
    </div>
   </div>
   <div class="st-box" style="margin-bottom:0;">
@@ -479,7 +503,6 @@ def home():
 @app.get("/quote")
 def get_quote(symbol: str = "^NSEI"):
     ticker = yf.Ticker(symbol)
-    # 60-65 દિવસનો ડેટા આપોઆપ ખેંચીને MSF ગણવા માટે
     hist = ticker.history(period="65d")
     if len(hist) < 2:
         return {"error": "No data"}
@@ -487,7 +510,6 @@ def get_quote(symbol: str = "^NSEI"):
     prev = hist.iloc[-2]
     curr = hist.iloc[-1]
     
-    # છેલ્લા 60 ટ્રેડિંગ દિવસનું સાચું MSF (GD, BD, Close Pivot)
     win60 = hist.iloc[:-1].tail(60)
     gd60 = float(win60["High"].max())
     bd60 = float(win60["Low"].min())
